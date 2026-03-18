@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Murottal Al-Qur'an Premium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Amiri:wght@400;700&display=swap');
+        
+        :root {
+            --primary: #065f46;
+            --primary-light: #10b981;
+            --accent: #fbbf24;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #fcfcfd;
+            color: #1e293b;
+        }
+
+        .arabic {
+            font-family: 'Amiri', serif;
+            line-height: 1.8;
+        }
+
+        /* Glassmorphism Effect */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* Custom Scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Professional Hover States */
+        .surah-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid transparent;
+        }
+        .surah-card:hover {
+            border-color: var(--primary-light);
+            background: white;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .playing {
+            background: #f0fdf4 !important;
+            border-color: var(--primary-light) !important;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .playing-indicator {
+            width: 3px;
+            height: 15px;
+            background: var(--primary-light);
+            display: inline-block;
+            margin: 0 1px;
+            animation: bounce 0.6s infinite alternate;
+        }
+        @keyframes bounce {
+            from { height: 5px; }
+            to { height: 15px; }
+        }
+
+        @keyframes rotate-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .rotating {
+            animation: rotate-slow 8s linear infinite;
+        }
+
+        /* Mini Calendar Aesthetics */
+        .calendar-day {
+            aspect-ratio: 1 / 1;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            cursor: default;
+            transition: background 0.2s;
+        }
+        .today-highlight {
+            background: var(--primary);
+            color: white;
+            font-weight: 700;
+            box-shadow: 0 4px 10px rgba(6, 95, 70, 0.3);
+        }
+
+        /* Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            margin-top: -4px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Premium Navigation -->
+    <nav class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between z-20">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 bg-emerald-800 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-900/20">
+                <i class="fas fa-quran text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-sm font-bold text-slate-800 tracking-tight leading-none">Murottal Al-Qur'an</h1>
+                <span class="text-[10px] text-slate-400 font-medium uppercase tracking-widest">Premium Player</span>
+            </div>
+        </div>
+
+        <div class="flex-1 max-w-xl mx-12 hidden md:block">
+            <div class="relative group">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm transition-colors group-focus-within:text-emerald-600"></i>
+                <input type="text" id="searchInput" placeholder="Cari surah atau nomor..." 
+                    class="w-full bg-slate-50 border-none rounded-full py-2.5 pl-12 pr-4 text-sm focus:ring-2 focus:ring-emerald-500/20 focus:bg-white transition-all outline-none">
+            </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="text-right hidden sm:block">
+                <div id="digitalClock" class="text-sm font-bold text-slate-700">00:00:00</div>
+                <div id="hijriToday" class="text-[10px] text-emerald-600 font-semibold tracking-wide uppercase">-- H</div>
+            </div>
+            <div class="w-px h-8 bg-slate-200 mx-2"></div>
+            <button class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 transition-colors">
+                <i class="fas fa-cog text-sm"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex overflow-hidden bg-[#f8fafc]">
+        
+        <!-- Left Section: Surah Explorer -->
+        <section class="flex-1 flex flex-col p-6 overflow-hidden">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800">Daftar Surah</h2>
+                    <p class="text-xs text-slate-400 mt-1">Total <span id="surahCount" class="font-bold text-emerald-600">...</span> surah tersedia</p>
+                </div>
+                <div class="flex gap-2">
+                    <button class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors">Semua</button>
+                    <button class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors">Favorit</button>
+                </div>
+            </div>
+
+            <div id="surahList" class="flex-1 overflow-y-auto custom-scrollbar grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 pr-2">
+                <!-- Skeleton Loading -->
+                <div class="col-span-full py-20 text-center text-slate-400">
+                    <i class="fas fa-circle-notch fa-spin text-2xl mb-4 text-emerald-500"></i>
+                    <p class="text-sm font-medium">Menyiapkan Mushaf Digital...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Section: Professional Sidebar -->
+        <aside class="w-80 lg:w-96 border-l border-slate-200 bg-white flex flex-col overflow-y-auto custom-scrollbar">
+            
+            <!-- Player Widget -->
+            <div class="p-8">
+                <div class="relative group mb-8">
+                    <div class="absolute inset-0 bg-emerald-500 blur-2xl opacity-10 group-hover:opacity-20 transition-opacity"></div>
+                    <div class="relative w-48 h-48 mx-auto bg-gradient-to-br from-emerald-50 to-slate-50 rounded-3xl border border-emerald-100 flex items-center justify-center shadow-sm overflow-hidden">
+                        <i class="fas fa-compact-disc text-emerald-600/20 text-9xl absolute -right-8 -bottom-8 rotating"></i>
+                        <div class="z-10 text-center">
+                            <i id="discIcon" class="fas fa-play-circle text-6xl text-emerald-600 mb-2"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center mb-8">
+                    <h3 id="currentSurahTitle" class="text-lg font-bold text-slate-800 mb-1">Pilih Surah</h3>
+                    <p class="text-xs text-slate-400 uppercase tracking-widest font-semibold">Mishary Rashid Al-Afasy</p>
+                </div>
+
+                <!-- Playback Control -->
+                <div class="space-y-6">
+                    <div>
+                        <input type="range" id="progressBar" value="0" step="0.1" class="w-full cursor-pointer">
+                        <div class="flex justify-between mt-2 text-[10px] font-bold text-slate-400 font-mono">
+                            <span id="currentTime">00:00</span>
+                            <span id="duration">00:00</span>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center items-center gap-8">
+                        <button id="btnPrev" class="text-slate-400 hover:text-emerald-600 transition-colors"><i class="fas fa-backward-step text-xl"></i></button>
+                        <button id="btnPlayMain" class="w-16 h-16 bg-emerald-600 text-white rounded-2xl flex items-center justify-center hover:bg-emerald-700 shadow-lg shadow-emerald-200 active:scale-95 transition-all">
+                            <i class="fas fa-play text-2xl" id="mainPlayIcon"></i>
+                        </button>
+                        <button id="btnNext" class="text-slate-400 hover:text-emerald-600 transition-colors"><i class="fas fa-forward-step text-xl"></i></button>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-xl p-3 flex items-center gap-3">
+                        <i class="fas fa-volume-low text-slate-400 text-xs"></i>
+                        <input type="range" id="volumeBar" value="80" class="flex-1">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Widget -->
+            <div class="mt-auto border-t border-slate-100">
+                <!-- Mini Calendar -->
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 id="calendarMonth" class="text-xs font-bold text-slate-800 uppercase tracking-tight">Maret 2024</h4>
+                        <div class="flex gap-1">
+                            <button onclick="changeMonth(-1)" class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-slate-100 text-slate-400 transition-colors"><i class="fas fa-chevron-left text-[10px]"></i></button>
+                            <button onclick="changeMonth(1)" class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-slate-100 text-slate-400 transition-colors"><i class="fas fa-chevron-right text-[10px]"></i></button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-300 mb-2">
+                        <span>MIN</span><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span>
+                    </div>
+                    <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+                </div>
+
+                <!-- Prayer Times Modern -->
+                <div class="px-6 pb-8">
+                    <div class="bg-emerald-900 rounded-2xl p-4 text-white shadow-xl shadow-emerald-900/10">
+                        <div class="flex items-center gap-2 mb-4">
+                            <i class="fas fa-clock-rotate-left text-emerald-400 text-xs"></i>
+                            <span class="text-[10px] font-bold uppercase tracking-wider">Jadwal Salat (Jakarta)</span>
+                        </div>
+                        <div class="grid grid-cols-5 gap-2">
+                            <div class="text-center">
+                                <p class="text-[8px] text-emerald-300 uppercase mb-1">Subuh</p>
+                                <p id="prayer-fajr" class="text-xs font-bold">--:--</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-[8px] text-emerald-300 uppercase mb-1">Dzuhur</p>
+                                <p id="prayer-dhuhr" class="text-xs font-bold">--:--</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-[8px] text-emerald-300 uppercase mb-1">Ashar</p>
+                                <p id="prayer-asr" class="text-xs font-bold">--:--</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-[8px] text-emerald-300 uppercase mb-1">Maghrib</p>
+                                <p id="prayer-maghrib" class="text-xs font-bold">--:--</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-[8px] text-emerald-300 uppercase mb-1">Isya</p>
+                                <p id="prayer-isha" class="text-xs font-bold">--:--</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Professional Mobile Player -->
+    <div id="bottomPlayer" class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-4 py-3 shadow-[0_-10px_25px_-5px_rgba(0,0,0,0.1)] flex items-center justify-between z-30">
+        <div class="flex items-center gap-3 overflow-hidden">
+            <div class="w-10 h-10 bg-emerald-50 rounded-lg flex items-center justify-center text-emerald-600">
+                <i class="fas fa-music text-xs"></i>
+            </div>
+            <div class="overflow-hidden">
+                <h4 id="mobileTitle" class="text-sm font-bold text-slate-800 truncate">Pilih Surah</h4>
+                <p class="text-[10px] text-slate-400 font-medium">Mishary Rashid</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <button id="btnPlayMobile" class="w-10 h-10 bg-emerald-600 text-white rounded-full flex items-center justify-center"><i id="mobilePlayIcon" class="fas fa-play text-xs"></i></button>
+        </div>
+        <div id="mobileProgress" class="absolute top-0 left-0 h-0.5 bg-emerald-500 w-0 transition-all duration-300"></div>
+    </div>
+
+    <audio id="audioPlayer" preload="auto" crossorigin="anonymous"></audio>
+
+    <script>
+        // --- DATA & CLOCK ---
+        let currentDate = new Date();
+        const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('digitalClock').textContent = now.toLocaleTimeString('id-ID', { hour12: false });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- MINI CALENDAR ---
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const title = document.getElementById('calendarMonth');
+            grid.innerHTML = '';
+            
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            title.textContent = `${monthNames[month]} ${year}`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const today = new Date();
+
+            for (let i = 0; i < firstDay; i++) grid.innerHTML += `<div></div>`;
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
+                grid.innerHTML += `<div class="calendar-day ${isToday ? 'today-highlight' : 'text-slate-500 hover:bg-slate-50'}">${day}</div>`;
+            }
+            fetchHijriDate(year, month + 1, today.getDate());
+        }
+
+        function changeMonth(delta) {
+            currentDate.setMonth(currentDate.getMonth() + delta);
+            renderCalendar();
+        }
+
+        async function fetchHijriDate(year, month, day) {
+            try {
+                const res = await fetch(`https://api.aladhan.com/v1/gToH?date=${day}-${month}-${year}`);
+                const data = await res.json();
+                if (data.code === 200) {
+                    const h = data.data.hijri;
+                    document.getElementById('hijriToday').textContent = `${h.day} ${h.month.en} ${h.year} H`;
+                }
+            } catch (e) {}
+        }
+
+        async function fetchPrayerTimes() {
+            try {
+                const res = await fetch(`https://api.aladhan.com/v1/timingsByCity?city=Jakarta&country=Indonesia&method=11`);
+                const data = await res.json();
+                if (data.code === 200) {
+                    const t = data.data.timings;
+                    const prayerIds = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+                    prayerIds.forEach(id => {
+                        const el = document.getElementById(`prayer-${id.toLowerCase()}`);
+                        if (el) el.textContent = t[id];
+                    });
+                }
+            } catch (e) {}
+        }
+
+        // --- PLAYER ENGINE ---
+        const audioPlayer = document.getElementById('audioPlayer');
+        const surahListContainer = document.getElementById('surahList');
+        const searchInput = document.getElementById('searchInput');
+        const mainPlayIcon = document.getElementById('mainPlayIcon');
+        const mobilePlayIcon = document.getElementById('mobilePlayIcon');
+        const progressBar = document.getElementById('progressBar');
+        const volumeBar = document.getElementById('volumeBar');
+
+        let allSurahs = [];
+        let filteredSurahs = [];
+        let currentIndex = -1;
+
+        async function fetchSurahs() {
+            try {
+                const response = await fetch('https://api.alquran.cloud/v1/surah');
+                const data = await response.json();
+                allSurahs = data.data;
+                filteredSurahs = [...allSurahs];
+                renderSurahs(allSurahs);
+                document.getElementById('surahCount').innerText = allSurahs.length;
+            } catch (error) {
+                surahListContainer.innerHTML = `<div class="col-span-full p-8 text-red-400 text-sm text-center">Gagal memuat mushaf. Silakan muat ulang halaman.</div>`;
+            }
+        }
+
+        function renderSurahs(surahs) {
+            surahListContainer.innerHTML = '';
+            surahs.forEach((surah) => {
+                const actualIdx = allSurahs.findIndex(s => s.number === surah.number);
+                const isActive = currentIndex === actualIdx;
+                const div = document.createElement('div');
+                div.className = `surah-card p-4 rounded-2xl bg-white border border-slate-100 flex items-center justify-between cursor-pointer ${isActive ? 'playing' : ''}`;
+                div.onclick = () => playSurah(actualIdx);
+                div.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 ${isActive ? 'bg-emerald-600 text-white' : 'bg-slate-50 text-slate-400'} flex items-center justify-center rounded-xl font-bold text-xs transition-colors">${surah.number}</div>
+                        <div>
+                            <h3 class="text-sm font-bold ${isActive ? 'text-emerald-700' : 'text-slate-800'}">${surah.englishName}</h3>
+                            <p class="text-[10px] text-slate-400 font-medium">${surah.numberOfAyahs} Ayat • ${surah.revelationType}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="arabic text-xl text-emerald-800">${surah.name}</div>
+                        ${isActive ? '<div class="mt-1"><div class="playing-indicator"></div><div class="playing-indicator" style="animation-delay: 0.2s"></div><div class="playing-indicator" style="animation-delay: 0.4s"></div></div>' : ''}
+                    </div>
+                `;
+                surahListContainer.appendChild(div);
+            });
+        }
+
+        async function playSurah(index) {
+            if (index < 0) index = allSurahs.length - 1;
+            if (index >= allSurahs.length) index = 0;
+            currentIndex = index;
+            const surah = allSurahs[index];
+            
+            document.getElementById('currentSurahTitle').innerText = surah.englishName;
+            document.getElementById('mobileTitle').innerText = surah.englishName;
+            
+            // Menggunakan Server High Quality
+            audioPlayer.src = `https://server8.mp3quran.net/afs/${String(surah.number).padStart(3, '0')}.mp3`;
+            
+            try {
+                await audioPlayer.load();
+                await audioPlayer.play();
+                updatePlayIcons(true);
+                renderSurahs(filteredSurahs);
+                setTimeout(() => document.querySelector('.playing')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+            } catch (err) {
+                console.error("Playback error", err);
+            }
+        }
+
+        function updatePlayIcons(isPlaying) {
+            mainPlayIcon.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
+            mobilePlayIcon.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
+            document.getElementById('discIcon').className = isPlaying ? 'fas fa-compact-disc rotating text-6xl text-emerald-600' : 'fas fa-play-circle text-6xl text-emerald-600';
+        }
+
+        document.getElementById('btnPlayMain').onclick = () => {
+            if (currentIndex === -1) { playSurah(0); return; }
+            audioPlayer.paused ? audioPlayer.play() : audioPlayer.pause();
+        };
+        document.getElementById('btnPlayMobile').onclick = document.getElementById('btnPlayMain').onclick;
+        document.getElementById('btnNext').onclick = () => playSurah(currentIndex + 1);
+        document.getElementById('btnPrev').onclick = () => playSurah(currentIndex - 1);
+        
+        audioPlayer.onplay = () => updatePlayIcons(true);
+        audioPlayer.onpause = () => updatePlayIcons(false);
+        audioPlayer.onended = () => playSurah(currentIndex + 1);
+        
+        audioPlayer.ontimeupdate = () => {
+            if (audioPlayer.duration) {
+                const prog = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+                progressBar.value = prog;
+                document.getElementById('mobileProgress').style.width = prog + '%';
+                document.getElementById('currentTime').innerText = formatTime(audioPlayer.currentTime);
+                document.getElementById('duration').innerText = formatTime(audioPlayer.duration);
+            }
+        };
+
+        function formatTime(s) {
+            const m = Math.floor(s / 60);
+            const sec = Math.floor(s % 60);
+            return `${m}:${sec < 10 ? '0' : ''}${sec}`;
+        }
+
+        progressBar.oninput = () => { if(audioPlayer.duration) audioPlayer.currentTime = (progressBar.value / 100) * audioPlayer.duration; };
+        volumeBar.oninput = () => audioPlayer.volume = volumeBar.value / 100;
+        
+        searchInput.oninput = (e) => {
+            const term = e.target.value.toLowerCase();
+            filteredSurahs = allSurahs.filter(s => s.englishName.toLowerCase().includes(term) || s.number.toString() === term || s.englishNameTranslation.toLowerCase().includes(term));
+            renderSurahs(filteredSurahs);
+        };
+
+        // Init
+        fetchSurahs();
+        renderCalendar();
+        fetchPrayerTimes();
+    </script>
+</body>
+</html>
